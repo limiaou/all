@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创作者排行 - 横向条形图</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Chart.js核心库 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 引入字体图标 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4 md:p-8">
+    <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-md p-6 md:p-8">
+        <!-- 标题区域 -->
+        <div class="mb-6 flex items-center">
+            <i class="fas fa-ranking-star text-amber-500 text-2xl mr-3"></i>
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">创作者排行</h1>
+        </div>
+
+        <!-- 图表容器 -->
+        <div class="chart-container">
+            <canvas id="creatorRankingChart"></canvas>
+        </div>
+
+        <!-- 数据说明 -->
+        <div class="mt-6 text-sm text-gray-500">
+            <p><i class="fas fa-info-circle mr-1"></i> 数据说明：基于创作者作品数量统计，按降序排列</p>
+        </div>
+    </div>
+
+    <script>
+        // 简化的测试数据（确保数据可访问）
+        const creatorData = {
+            labels: ['未知用户', '胡振', '设计类99990', 'Soraka', 'Bootstrapping', '未设置用户A', '未设置用户B'],
+            data: [15, 12, 8, 6, 5, 4, 3]
+        };
+
+        // 直接使用已排序的数据（避免排序逻辑出错）
+        const labels = creatorData.labels;
+        const values = creatorData.data;
+
+        // 初始化图表
+        const ctx = document.getElementById('creatorRankingChart').getContext('2d');
+        
+        // 移除datalabels依赖（避免插件缺失导致问题）
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '作品数量',
+                    data: values,
+                    backgroundColor: [
+                        'rgba(231, 76, 60, 0.7)',
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)',
+                        'rgba(255, 159, 64, 0.7)',
+                        'rgba(148, 163, 184, 0.7)',
+                        'rgba(249, 115, 22, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(231, 76, 60, 1)',
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(153, 102, 255, 1)',
+                        'rgba(255, 159, 64, 1)',
+                        'rgba(148, 163, 184, 1)',
+                        'rgba(249, 115, 22, 1)'
+                    ],
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y', // 横向条形图
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        // 确保tooltip正常显示数据
+                        callbacks: {
+                            label: function(context) {
+                                return `作品数量: ${context.raw}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: '作品数量',
+                            font: { size: 14 }
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: '创作者',
+                            font: { size: 14 }
+                        }
+                    }
+                },
+                // 确保动画正常
+                animation: {
+                    onComplete: function() {
+                        const chartInstance = this;
+                        const ctx = chartInstance.ctx;
+                        ctx.font = Chart.helpers.fontString(12, 'bold', Chart.defaults.font.family);
+                        ctx.textAlign = 'left';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#333';
+
+                        // 手动绘制数据标签（替代datalabels插件）
+                        this.data.datasets.forEach(function(dataset, i) {
+                            const meta = chartInstance.getDatasetMeta(i);
+                            meta.data.forEach(function(bar, index) {
+                                const data = dataset.data[index];
+                                ctx.fillText(data, bar.x + 5, bar.y);
+                            });
+                        });
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

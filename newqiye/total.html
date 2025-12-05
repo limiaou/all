@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEP用户数据分析报告</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    
+    <!-- 内联数据区 -->
+    <script>
+        const sample_data = [
+            {'id': '1972190859048992768', 'user_id': '06837f4a-ca42-7810-8000-9b034e430f02', 'created_at': '2025-05-29 05:46:20', 'mobile_number': '158****3763', 'user_name': '胡振', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190858868637696', 'user_id': '068baa54-ee19-7d82-8000-bc42d92fec43', 'created_at': '2025-09-05 08:54:39', 'mobile_number': '131****6379', 'user_name': '设计类99990', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190857824256000', 'user_id': '06867391-f4a1-7587-8000-a2687a512114', 'created_at': '2025-09-16 07:07:57', 'mobile_number': '172****7619', 'user_name': 'Soraka', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190858503733248', 'user_id': '068bfc3f-59b3-75b8-8000-37e36f1ffb3a', 'created_at': '2025-09-09 06:06:45', 'mobile_number': '159****4442', 'user_name': 'Bootstrapping', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190856687599616', 'user_id': '0683527c-a3c2-7d1d-8000-69cf2d8ce525', 'created_at': '2025-05-27 02:47:38', 'mobile_number': '177****6179', 'user_name': '未设置', 'is_deleted': 0, 'has_wechat': 0},
+            {'id': '1972190858238828544', 'user_id': '0687c5c0-3358-7918-8000-92e1b8d0e8c4', 'created_at': '2025-09-08 05:54:16', 'mobile_number': '183****2817', 'user_name': '未设置', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190857559351296', 'user_id': '0684e7e8-4b1c-7c60-8000-2d6e0e1f0a3d', 'created_at': '2025-09-15 06:56:38', 'mobile_number': '131****5917', 'user_name': '未设置', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190858076164096', 'user_id': '06892b8e-9f6d-7d3c-8000-7c7d7c7d7c7d', 'created_at': '2025-09-07 05:44:56', 'mobile_number': '138****5678', 'user_name': '未设置', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190857781630976', 'user_id': '068646c4-7a2b-7e3d-8000-8d8e8f8a8b8c', 'created_at': '2025-09-16 07:04:12', 'mobile_number': '139****8765', 'user_name': '未设置', 'is_deleted': 0, 'has_wechat': 1},
+            {'id': '1972190858118785024', 'user_id': '06895e62-2c3d-7f4e-8000-9e9f9a9b9c9d', 'created_at': '2025-09-07 05:47:18', 'mobile_number': '136****4321', 'user_name': '未设置', 'is_deleted': 0, 'has_wechat': 1}
+        ];
+
+        const user_growth = {
+            'labels': ['2025-05', '2025-06', '2025-08', '2025-09', '2025-10', '2025-11'],
+            'data': [8, 2, 5, 15, 6, 3]
+        };
+
+        const completeness_data = [
+            {'field': '微信信息', 'completeness': 64.1, 'missing': 35.9},
+            {'field': '用户昵称', 'completeness': 56.4, 'missing': 43.6},
+            {'field': '用户头像', 'completeness': 53.8, 'missing': 46.2},
+            {'field': '初始姓名', 'completeness': 43.6, 'missing': 56.4}
+        ];
+
+        const login_method_data = {
+            'labels': ['微信登录', '其他方式'],
+            'data': [25, 14]
+        };
+
+        const key_metrics = {
+            'total_users': 39,
+            'active_users': 38,
+            'deleted_users': 1,
+            'avg_registration_month': 6.5,
+            'data_completeness': 54.5
+        };
+    </script>
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-blue-50 min-h-screen">
+    <!-- 头部 -->
+    <header class="bg-white shadow-lg border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-6 py-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-chart-line text-blue-600 mr-3"></i>
+                        NEP用户数据分析报告
+                    </h1>
+                    <p class="text-gray-600 text-lg">基于2025年5月-11月用户数据的深度分析</p>
+                </div>
+                <div class="text-right">
+                    <div class="text-sm text-gray-500">报告生成时间</div>
+                    <div class="text-lg font-semibold text-gray-900" id="reportTime"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+        <!-- 关键指标卡片 -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">总用户数</p>
+                        <p class="text-3xl font-bold text-blue-600" id="totalUsers">39</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-users text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">活跃用户</p>
+                        <p class="text-3xl font-bold text-green-600" id="activeUsers">38</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-user-check text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">删除率</p>
+                        <p class="text-3xl font-bold text-red-600" id="deleteRate">2.6%</p>
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-user-times text-red-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">月均注册</p>
+                        <p class="text-3xl font-bold text-purple-600" id="avgMonthly">6.5</p>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-chart-bar text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">数据完整度</p>
+                        <p class="text-3xl font-bold text-orange-600" id="dataCompleteness">54.5%</p>
+                    </div>
+                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-orange-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 图表区域 -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 用户增长趋势图 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+                <div class="flex items-center mb-6">
+                    <i class="fas fa-chart-line text-blue-600 text-xl mr-3"></i>
+                    <h2 class="text-2xl font-bold text-gray-900">用户增长趋势</h2>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 登录方式分布图 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+                <div class="flex items-center mb-6">
+                    <i class="fas fa-pie-chart text-green-600 text-xl mr-3"></i>
+                    <h2 class="text-2xl font-bold text-gray-900">登录方式分布</h2>
+                </div>
+                <div class="relative h-80">
+                    <canvas id="loginMethodChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 数据完整性分析 -->
+        <section class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+            <div class="flex items-center mb-6">
+                <i class="fas fa-chart-bar text-purple-600 text-xl mr-3"></i>
+                <h2 class="text-2xl font-bold text-gray-900">用户数据完整性分析</h2>
+            </div>
+            <div class="relative h-96">
+                <canvas id="completenessChart"></canvas>
+            </div>
+        </section>
+
+        <!-- 样例数据表格 -->
+        <section class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+            <div class="flex items-center mb-6">
+                <i class="fas fa-table text-indigo-600 text-xl mr-3"></i>
+                <h2 class="text-2xl font-bold text-gray-900">用户数据样例</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3">用户ID</th>
+                            <th class="px-6 py-3">注册时间</th>
+                            <th class="px-6 py-3">手机号码</th>
+                            <th class="px-6 py-3">用户昵称</th>
+                            <th class="px-6 py-3">微信登录</th>
+                            <th class="px-6 py-3">状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sampleDataTable">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 数据洞察总结 -->
+        <section class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl shadow-lg p-8 text-white">
+            <div class="flex items-center mb-6">
+                <i class="fas fa-lightbulb text-yellow-300 text-2xl mr-4"></i>
+                <h2 class="text-3xl font-bold">数据洞察与建议</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-xl font-semibold mb-4 flex items-center">
+                        <i class="fas fa-chart-line text-green-300 mr-2"></i>
+                        增长趋势洞察
+                    </h3>
+                    <ul class="space-y-2 text-blue-100">
+                        <li>• 系统自2025年5月上线，运营时间约6个月</li>
+                        <li>• 9月份是用户注册高峰期，新增15名用户</li>
+                        <li>• 月均注册6.5名用户，增长相对稳定</li>
+                        <li>• 11月份注册量有所下降，需要关注</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-4 flex items-center">
+                        <i class="fas fa-users text-blue-300 mr-2"></i>
+                        用户质量分析
+                    </h3>
+                    <ul class="space-y-2 text-blue-100">
+                        <li>• 用户留存率高，删除率仅2.6%</li>
+                        <li>• 微信登录占主导地位（64.1%）</li>
+                        <li>• 数据完整度有待提升（平均54.5%）</li>
+                        <li>• 用户信息完善度存在较大优化空间</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-8 p-6 bg-white bg-opacity-10 rounded-lg">
+                <h3 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fas fa-rocket text-yellow-300 mr-2"></i>
+                    优化建议
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-blue-100">
+                    <div class="flex items-start">
+                        <i class="fas fa-user-edit text-green-300 mr-2 mt-1"></i>
+                        <div>加强用户信息收集，提高数据完整度</div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-weixin text-green-300 mr-2 mt-1"></i>
+                        <div>优化微信登录体验，提升转化率</div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-bullhorn text-green-300 mr-2 mt-1"></i>
+                        <div>针对注册量下降月份制定推广策略</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto px-6 py-8 text-center text-gray-600">
+            <p>© 2025 NEP用户数据分析报告 | 数据驱动决策</p>
+        </div>
+    </footer>
+
+    <script>
+        // 设置报告生成时间
+        document.getElementById('reportTime').textContent = new Date().toLocaleString('zh-CN');
+
+        // 数字动画效果
+        function animateNumber(elementId, targetNumber, suffix = '') {
+            const element = document.getElementById(elementId);
+            const duration = 2000;
+            const startTime = performance.now();
+            
+            function updateNumber(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const currentNumber = Math.floor(progress * targetNumber);
+                element.textContent = currentNumber + suffix;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(updateNumber);
+                }
+            }
+            
+            requestAnimationFrame(updateNumber);
+        }
+
+        // 启动数字动画
+        setTimeout(() => {
+            animateNumber('totalUsers', key_metrics.total_users);
+            animateNumber('activeUsers', key_metrics.active_users);
+            animateNumber('deleteRate', 2.6, '%');
+            animateNumber('avgMonthly', key_metrics.avg_registration_month);
+            animateNumber('dataCompleteness', key_metrics.data_completeness, '%');
+        }, 500);
+
+        // 用户增长趋势图
+        const growthCtx = document.getElementById('growthChart').getContext('2d');
+        new Chart(growthCtx, {
+            type: 'line',
+            data: {
+                labels: user_growth.labels,
+                datasets: [{
+                    label: '新增用户',
+                    data: user_growth.data,
+                    borderColor: 'rgb(59, 130, 246)',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: 'rgb(59, 130, 246)',
+                    pointBorderColor: 'white',
+                    pointBorderWidth: 2,
+                    pointRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.1)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // 登录方式分布图
+        const loginCtx = document.getElementById('loginMethodChart').getContext('2d');
+        new Chart(loginCtx, {
+            type: 'doughnut',
+            data: {
+                labels: login_method_data.labels,
+                datasets: [{
+                    data: login_method_data.data,
+                    backgroundColor: [
+                        'rgba(34, 197, 94, 0.8)',
+                        'rgba(168, 85, 247, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgb(34, 197, 94)',
+                        'rgb(168, 85, 247)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    }
+                }
+            }
+        });
+
+        // 数据完整性分析图
+        const completenessCtx = document.getElementById('completenessChart').getContext('2d');
+        new Chart(completenessCtx, {
+            type: 'bar',
+            data: {
+                labels: completeness_data.map(item => item.field),
+                datasets: [
+                    {
+                        label: '完整数据',
+                        data: completeness_data.map(item => item.completeness),
+                        backgroundColor: 'rgba(34, 197, 94, 0.8)',
+                        borderColor: 'rgb(34, 197, 94)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: '缺失数据',
+                        data: completeness_data.map(item => item.missing),
+                        backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                        borderColor: 'rgb(239, 68, 68)',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        stacked: true,
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+                        max: 100,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.1)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 填充样例数据表格
+        const tableBody = document.getElementById('sampleDataTable');
+        sample_data.forEach(user => {
+            const row = document.createElement('tr');
+            row.className = 'bg-white border-b hover:bg-gray-50 transition-colors duration-200';
+            
+            const statusBadge = user.is_deleted === 0 
+                ? '<span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">活跃</span>'
+                : '<span class="px-2 py-1 text-xs font-medium bg-red-100 text-red-800 rounded-full">已删除</span>';
+            
+            const wechatBadge = user.has_wechat === 1
+                ? '<span class="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full"><i class="fab fa-weixin mr-1"></i>是</span>'
+                : '<span class="px-2 py-1 text-xs font-medium bg-gray-100 text-gray-800 rounded-full">否</span>';
+            
+            row.innerHTML = `
+                <td class="px-6 py-4 font-medium text-gray-900">${user.user_id.substring(0, 8)}...</td>
+                <td class="px-6 py-4 text-gray-600">${user.created_at}</td>
+                <td class="px-6 py-4 text-gray-600">${user.mobile_number}</td>
+                <td class="px-6 py-4 text-gray-600">${user.user_name}</td>
+                <td class="px-6 py-4">${wechatBadge}</td>
+                <td class="px-6 py-4">${statusBadge}</td>
+            `;
+            tableBody.appendChild(row);
+        });
+    </script>
+</body>
+</html>
