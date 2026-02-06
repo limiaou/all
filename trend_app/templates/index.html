@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双曲线趋势图 - 月度与日度视图</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chart-line"></i> 用户增长趋势分析</h1>
+            <p class="subtitle">月度汇总与日度详情视图 - 点击月份查看详细日趋势</p>
+        </header>
+        
+        <div class="controls">
+            <div class="data-info">
+                <div class="metric-card">
+                    <div class="metric-value" id="total-new-users">0</div>
+                    <div class="metric-label">总新增用户</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="total-conversations">0</div>
+                    <div class="metric-label">总对话数</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="current-period">2024-01 至 2024-12</div>
+                    <div class="metric-label">当前数据周期</div>
+                </div>
+            </div>
+            
+            <button id="back-to-monthly" class="btn-secondary" style="display: none;">
+                <i class="fas fa-arrow-left"></i> 返回月度视图
+            </button>
+        </div>
+        
+        <div class="chart-container">
+            <div class="chart-header">
+                <h2 id="chart-title">月度趋势图</h2>
+                <div id="chart-subtitle">新增用户与对话数趋势 (点击柱状图查看日度详情)</div>
+            </div>
+            
+            <div class="canvas-wrapper">
+                <canvas id="trendChart"></canvas>
+            </div>
+            
+            <div class="chart-legend">
+                <div class="legend-item">
+                    <span class="legend-color" style="background-color: rgba(54, 162, 235, 0.8);"></span>
+                    <span class="legend-text">新增用户</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color" style="background-color: rgba(255, 99, 132, 0.8);"></span>
+                    <span class="legend-text">对话数</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="data-table-container">
+            <h3>数据详情</h3>
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>新增用户</th>
+                        <th>对话数</th>
+                        <th>用户/对话比</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody">
+                    <!-- 数据将通过JavaScript填充 -->
+                </tbody>
+            </table>
+        </div>
+        
+        <footer>
+            <p>双曲线趋势图分析工具 &copy; 2024 | 点击任意月份查看日度详情</p>
+        </footer>
+    </div>
+    
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

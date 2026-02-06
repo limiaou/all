@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新启业用户数据分析报告</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 引入html-to-image 插件 -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/html-to-image/1.11.13/html-to-image.js"></script>
+    <!-- 引入漏斗图插件 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- 引入html2canvas和jspdf -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    <!-- 引入自定义样式 -->
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <!-- 配置Tailwind自定义颜色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        wechat: '#07C160',
+                        username: '#9333EA',
+                        interval: '#FF7D00',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div id="funnelTooltip" class="tooltip"></div>
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- 标题区域 -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-5">
+            <div>
+                <div class="flex items-center">
+                    <div class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-white mr-3">
+                        <i class="fa fa-line-chart text-xl"></i>
+                    </div>
+                    <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-gray-800">新启业用户数据分析报告</h1>
+                </div>
+                <p class="text-gray-500 mt-1 ml-13">深度洞察用户行为与数据质量(刷新获取最新数据)</p>
+            </div>
+            <div class="mt-4 md:mt-0 text-right">
+                <p class="text-gray-600 font-medium">生成时间<br>{{ data.generated_time }}</p>
+                <!-- 导出按钮 -->
+                <div class="flex space-x-2 mt-2">
+                    <button onclick="exportToImage()" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded-md flex items-center text-sm">
+                        <i class="fas fa-image mr-2"></i> 导出为图片
+                    </button>
+                    <button onclick="exportToPDF()" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-md flex items-center text-sm">
+                        <i class="fas fa-file-pdf mr-2"></i> 导出为PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数据卡片区域 -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mt-5">
+            <!-- 有效用户占比卡片 -->
+            <div class="bg-white rounded-xl shadow-lg p-5 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">有效用户占比
+                            <span class="relative group inline-block ml-1">
+                                <i class="fas fa-info-circle text-gray-400 text-xs cursor-pointer"></i>
+                                <span class="absolute left-full top-1/2 transform -translate-y-1/2 ml-2 w-48 px-3 py-2 text-xs text-white bg-black bg-opacity-80 rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity duration-200 z-10">
+                                    有效用户指有过实际操作行为的用户，包括进行对话、创建Agent或使用工具
+                                </span>
+                            </span>
+                        </p>
+                        <div class="flex items-baseline">
+                            <p class="text-2xl font-bold text-primary mr-3" id="validUsers">{{ data.valid_users }}/{{ data.total_users }}</p>
+                            <div class="flex items-center">
+                                <span class="text-l font-bold text-gray-700 mr-2" id="validUserPercentageValue">{{ "{:.1f}".format(data.valid_user_ratio) }}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-users text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 上周注册卡片 -->
+            <div class="bg-white rounded-xl shadow-lg p-5 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">上周新注册</p>
+                        <p class="text-3xl font-bold text-purple-600" id="avgMonthly">{{ data.last_week_signups }}</p>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fa fa-user-circle text-username text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 订单数卡片 -->
+            <div class="bg-white rounded-xl shadow-lg p-5 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">社区引流</p>
+                        <p class="text-xs text-gray-700">暂无数据，社区和新启业进行打通后上线</p>
+                        <!-- <p class="text-3xl font-bold text-wechat"><span id="orderCount">{{ data.total_orders }}</span></p> -->
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-shopping-cart text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <!-- 今天对话数卡片 -->
+            <div class="bg-white rounded-xl shadow-lg p-5 border border-gray-100 hover:shadow-xl transition-shadow duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600 mb-1">今天对话数</p>
+                        <p class="text-xs text-gray-700">暂无数据，待3.1版本上线恢复</p>
+                        <!-- <p class="text-3xl font-bold text-interval" id="deleteRate">{{ data.today_dialogues_frequency }}</p> -->
+                    </div>
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-user-times text-interval text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8  mt-6">
+            <!-- 创作者排行图 -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h1 class="chart-title">
+                        <i class="fas fa-ranking-star text-yellow-600"></i>
+                        创作者排行
+                    </h1>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-viewport">
+                        <div class="chart-axis">
+                        <span>创作者</span>
+                        <span>作品数量</span>
+                        </div>
+                        <div class="chart-scroll-container" id="creatorList">
+                        <!-- 行数据由 JavaScript 渲染 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-footer">
+                    <p><i class="fas fa-info-circle"></i> 数据说明：基于titan_agent作品数量统计，显示全部创作者</p>
+                </div>
+            </div>
+
+            <!-- 漏斗图 -->
+            <div class="funnel-card">
+                <div class="glass-card rounded-xl shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-1">
+                        <h2 class="text-xl font-semibold text-gray-800">转化漏斗图</h2>
+                    </div>
+                    <div class="funnel-container">
+                        <div id="chartLoading" class="loading-overlay">
+                            <div class="loading-spinner"></div>
+                            <p class="mt-3 text-gray-600">图表加载中...</p>
+                        </div>
+                        <div id="funnelChart"></div>
+                    </div>
+                    <div class="chart-footer">
+                        <p><i class="fas fa-info-circle"></i>
+                        数据说明：用户从注册 → 进行对话 → 创建 Agent → 使用工具的转化路径</p>
+                    </div>
+                </div>
+            
+        </section>
+        <section class="mt-8">
+        <!-- 用户增长趋势图 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-chart-line text-blue-600 text-xl mr-3"></i>
+                    <h2 class="text-xl font-bold text-gray-900">用户增长趋势</h2>
+                </div>
+                <div class="relative h-64">
+                    <canvas id="growthChart"></canvas>
+                </div>
+            </div>
+        </section>
+        <!-- 产品使用情况图 -->
+        <section class="mt-8">
+            <div class="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-table text-indigo-600 text-xl mr-3"></i>
+                    <h2 class="text-xl font-bold text-gray-900">产品使用情况</h2>
+                    <span class="ml-4 text-sm text-gray-600">(数据截至2026.1.9，待3.1上线恢复)</span>
+                </div>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="w-1/6">用户名</th>
+                                <th class="w-1/5">日期</th>
+                                <th class="w-1/5">对话数量</th>
+                                <th class="w-1/5">对话频率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usageLogTable">
+                            <!-- 表格数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-4 text-sm text-gray-500">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    数据说明：基于每日用户对话记录统计，按对话数量降序排列
+                </div>
+            </div>
+        </section>
+    </div>
+    <!-- 数据传递脚本 -->
+    <script>
+        // 从后端传递的数据
+        const appData = {
+            data: {{ data|tojson }},
+            creator_data: {{ creator_data|tojson }},
+            funnel_data: {{ funnel_data|tojson }},
+            log_data: {{ log_data|tojson }}
+        };
+    </script>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

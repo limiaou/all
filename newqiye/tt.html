@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户增长与活跃度分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            width: 100%;
+            max-width: 1200px;
+        }
+        
+        .chart-header {
+            margin-bottom: 30px;
+        }
+        
+        .chart-header h1 {
+            color: #333;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .chart-header p {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .chart-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .view-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .view-controls button {
+            padding: 8px 16px;
+            border: 2px solid #4a6cf7;
+            background: white;
+            color: #4a6cf7;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .view-controls button:hover {
+            background: #4a6cf7;
+            color: white;
+        }
+        
+        .view-controls button.active {
+            background: #4a6cf7;
+            color: white;
+        }
+        
+        .back-button {
+            padding: 8px 16px;
+            border: none;
+            background: #6c757d;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: none;
+        }
+        
+        .back-button:hover {
+            background: #5a6268;
+        }
+        
+        .current-month-indicator {
+            font-size: 14px;
+            color: #4a6cf7;
+            font-weight: 500;
+            padding: 8px 16px;
+            background: rgba(74, 108, 247, 0.1);
+            border-radius: 6px;
+            display: none;
+        }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            margin-bottom: 20px;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+        }
+        
+        .legend-text {
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .tooltip {
+            position: fixed;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+            max-width: 200px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .tooltip-header {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #4a6cf7;
+            font-size: 13px;
+        }
+        
+        .tooltip-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+        
+        .tooltip-value {
+            font-weight: 500;
+        }
+        
+        .statistics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #4a6cf7;
+        }
+        
+        .stat-card h3 {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card p {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .loading {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #4a6cf7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .chart-wrapper {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="chart-header">
+            <h1>用户增长与活跃度分析</h1>
+            <p>新增用户数与对话数趋势分析（点击月份可查看每日详情）</p>
+        </div>
+        
+        <div class="chart-controls">
+            <div class="view-controls">
+                <button id="monthlyView" class="active">月度视图</button>
+                <button id="dailyView">日度视图</button>
+            </div>
+            <div id="monthIndicator" class="current-month-indicator"></div>
+            <button id="backToMonth" class="back-button">返回月度视图</button>
+        </div>
+        
+        <div class="chart-wrapper">
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+            </div>
+            <div class="chart-container">
+                <canvas id="growthChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4a6cf7;"></div>
+                <span class="legend-text">新增用户数（左侧坐标轴）</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ff6384;"></div>
+                <span class="legend-text">对话数（右侧坐标轴）</span>
+            </div>
+        </div>
+        
+        <div class="statistics">
+            <div class="stat-card">
+                <h3>总新增用户数</h3>
+                <p id="totalUsers">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>总对话数</h3>
+                <p id="totalConversations">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>平均日新增</h3>
+                <p id="avgDailyUsers">0</p>
+            </div>
+            <div class="stat-card">
+                <h3>平均日对话</h3>
+                <p id="avgDailyConversations">0</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="tooltip" class="tooltip"></div>
+    
+    <script>
+        // 完整的月度数据
+        const monthlyData = {
+            labels: ['2024-01', '2024-02', '2024-03', '2024-04', '2024-05', '2024-06'],
+            datasets: [
+                {
+                    label: '新增用户数',
+                    data: [120, 150, 180, 220, 250, 280],
+                    borderColor: '#4a6cf7',
+                    backgroundColor: 'rgba(74, 108, 247, 0.1)',
+                    borderWidth: 3,
+                    tension: 0.3,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    yAxisID: 'y-left'  // 指定使用左侧坐标轴
+                },
+                {
+                    label: '对话数',
+                    data: [450, 520, 600, 720, 800, 900],
+                    borderColor: '#ff6384',
+                    backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                    borderWidth: 3,
+                    tension: 0.3,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    yAxisID: 'y-right'  // 指定使用右侧坐标轴
+                }
+            ]
+        };
+
+        // 日度数据
+        const dailyData = {
+            '2024-01': {
+                labels: Array.from({length: 31}, (_, i) => `1/${String(i+1).padStart(2, '0')}`),
+                users: [4, 5, 7, 6, 8, 9, 10, 8, 7, 6, 5, 4, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+                conversations: [15, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76]
+            },
+            '2024-02': {
+                labels: Array.from({length: 29}, (_, i) => `2/${String(i+1).padStart(2, '0')}`),
+                users: [5, 6, 8, 9, 7, 6, 8, 9, 10, 11, 9, 8, 7, 6, 8, 9, 10, 11, 12, 13, 11, 10, 9, 8, 10, 11, 12, 13, 14],
+                conversations: [20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76]
+            },
+            '2024-03': {
+                labels: Array.from({length: 31}, (_, i) => `3/${String(i+1).padStart(2, '0')}`),
+                users: [6, 7, 9, 10, 8, 9, 11, 12, 10, 9, 8, 10, 11, 12, 13, 11, 10, 12, 13, 14, 15, 13, 12, 14, 15, 16, 17, 18, 19, 20, 21],
+                conversations: [25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85]
+            }
+        };
+
+        let chart = null;
+        let currentView = 'monthly';
+        let currentMonth = null;
+        const tooltip = document.getElementById('tooltip');
+
+        // 初始化图表
+        function initChart() {
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: JSON.parse(JSON.stringify(monthlyData)),
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    onHover: handleChartHover,
+                    onClick: handleChartClick,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            enabled: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                font: {
+                                    size: 12
+                                },
+                                maxTicksLimit: 12
+                            }
+                        },
+                        'y-left': {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            beginAtZero: true,
+                            grid: {
+                                drawOnChartArea: false, // 只在左侧显示网格线
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                font: {
+                                    size: 12
+                                },
+                                color: '#4a6cf7', // 左侧坐标轴颜色与折线一致
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: '新增用户数 (人)',
+                                color: '#4a6cf7',
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        'y-right': {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            beginAtZero: true,
+                            grid: {
+                                drawOnChartArea: false, // 只在右侧显示网格线
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            ticks: {
+                                font: {
+                                    size: 12
+                                },
+                                color: '#ff6384', // 右侧坐标轴颜色与折线一致
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: '对话数 (次)',
+                                color: '#ff6384',
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            updateStatistics(monthlyData);
+        }
+
+        // 处理图表悬停
+        function handleChartHover(evt, items) {
+            if (!items || items.length === 0) {
+                tooltip.style.opacity = '0';
+                return;
+            }
+            
+            // 获取当前x轴索引下的所有数据点
+            const chartElement = evt.native.target;
+            const chartRect = chartElement.getBoundingClientRect();
+            
+            // 计算平均位置
+            let totalX = 0;
+            let totalY = 0;
+            let pointCount = 0;
+            
+            // 收集所有数据点的信息
+            let tooltipContent = '';
+            let timeLabel = '';
+            
+            // 按x轴索引分组数据点
+            const pointsByIndex = {};
+            
+            items.forEach(item => {
+                const index = item.index;
+                if (!pointsByIndex[index]) {
+                    pointsByIndex[index] = [];
+                }
+                pointsByIndex[index].push(item);
+            });
+            
+            // 找出最接近鼠标的数据点组
+            let closestGroup = null;
+            let minDistance = Infinity;
+            
+            for (const index in pointsByIndex) {
+                const group = pointsByIndex[index];
+                const firstPoint = chart.getDatasetMeta(group[0].datasetIndex).data[group[0].index];
+                const pointX = firstPoint.x;
+                const pointY = firstPoint.y;
+                
+                // 计算鼠标到该数据点组的距离
+                const distance = Math.abs(evt.x - pointX);
+                
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestGroup = group;
+                }
+            }
+            
+            if (!closestGroup) {
+                tooltip.style.opacity = '0';
+                return;
+            }
+            
+            // 使用最接近的数据点组
+            const firstItem = closestGroup[0];
+            const pointIndex = firstItem.index;
+            
+            if (currentView === 'monthly') {
+                timeLabel = chart.data.labels[pointIndex];
+            } else {
+                timeLabel = `${currentMonth}（${chart.data.labels[pointIndex]}）`;
+            }
+            
+            tooltipContent = `<div class="tooltip-header">${timeLabel}</div>`;
+            
+            // 计算数据点组的平均位置
+            closestGroup.forEach(item => {
+                const meta = chart.getDatasetMeta(item.datasetIndex);
+                const dataPoint = meta.data[item.index];
+                
+                if (dataPoint) {
+                    totalX += dataPoint.x;
+                    totalY += dataPoint.y;
+                    pointCount++;
+                    
+                    const datasetLabel = chart.data.datasets[item.datasetIndex].label;
+                    const value = chart.data.datasets[item.datasetIndex].data[item.index];
+                    const unit = datasetLabel === '新增用户数' ? '人' : '次';
+                    
+                    tooltipContent += `
+                        <div class="tooltip-item">
+                            <span>${datasetLabel}：</span>
+                            <span class="tooltip-value">${value} ${unit}</span>
+                        </div>
+                    `;
+                }
+            });
+            
+            if (pointCount === 0) {
+                tooltip.style.opacity = '0';
+                return;
+            }
+            
+            // 计算平均位置
+            const avgX = totalX / pointCount;
+            const avgY = totalY / pointCount;
+            
+            // 将canvas坐标转换为页面坐标
+            const tooltipX = chartRect.left + avgX;
+            const tooltipY = chartRect.top + avgY;
+            
+            // 设置tooltip内容和位置
+            tooltip.innerHTML = tooltipContent;
+            tooltip.style.opacity = '1';
+            tooltip.style.left = tooltipX + 'px';
+            tooltip.style.top = (tooltipY - 60) + 'px'; // 在平均位置上方显示
+            
+            // 边界检查，确保tooltip在屏幕内
+            const tooltipWidth = tooltip.offsetWidth;
+            const tooltipHeight = tooltip.offsetHeight;
+            
+            // 检查右侧边界
+            if (tooltipX + tooltipWidth > window.innerWidth) {
+                tooltip.style.left = (tooltipX - tooltipWidth) + 'px';
+            }
+            
+            // 检查左侧边界
+            if (tooltipX - tooltipWidth < 0) {
+                tooltip.style.left = '10px';
+            }
+            
+            // 检查上边界
+            if (tooltipY - tooltipHeight - 10 < 0) {
+                tooltip.style.top = (tooltipY + 20) + 'px';
+            }
+        }
+
+        // 处理图表点击
+        function handleChartClick(evt, elements) {
+            if (!elements.length || currentView !== 'monthly') return;
+            
+            const pointIndex = elements[0].index;
+            const month = monthlyData.labels[pointIndex];
+            
+            if (dailyData[month]) {
+                showLoading(true);
+                currentMonth = month;
+                
+                setTimeout(() => {
+                    switchToDailyView(month);
+                    showLoading(false);
+                }, 500);
+            }
+        }
+
+        // 切换到日度视图
+        function switchToDailyView(month) {
+            currentView = 'daily';
+            
+            const daily = dailyData[month];
+            const datasetsConfig = JSON.parse(JSON.stringify(monthlyData.datasets));
+            
+            chart.data = {
+                labels: daily.labels,
+                datasets: [
+                    {
+                        ...datasetsConfig[0],
+                        data: daily.users,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        yAxisID: 'y-left'  // 保持左侧坐标轴
+                    },
+                    {
+                        ...datasetsConfig[1],
+                        data: daily.conversations,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
+                        yAxisID: 'y-right'  // 保持右侧坐标轴
+                    }
+                ]
+            };
+            
+            // 更新图表选项以适应日度数据
+            chart.options.scales.x.ticks.maxTicksLimit = 15;
+            chart.options.scales.x.ticks.font.size = 11;
+            
+            // 调整坐标轴标题
+            chart.options.scales['y-left'].title.text = '新增用户数 (人)';
+            chart.options.scales['y-right'].title.text = '对话数 (次)';
+            
+            chart.update();
+            updateViewState();
+            updateStatistics(chart.data);
+        }
+
+        // 返回到月度视图
+        function switchToMonthlyView() {
+            currentView = 'monthly';
+            currentMonth = null;
+            
+            // 恢复完整的月度数据
+            chart.data = JSON.parse(JSON.stringify(monthlyData));
+            
+            // 恢复图表选项
+            chart.options.scales.x.ticks.maxTicksLimit = 12;
+            chart.options.scales.x.ticks.font.size = 12;
+            
+            // 恢复坐标轴标题
+            chart.options.scales['y-left'].title.text = '新增用户数 (人)';
+            chart.options.scales['y-right'].title.text = '对话数 (次)';
+            
+            chart.update();
+            updateViewState();
+            updateStatistics(monthlyData);
+        }
+
+        // 更新视图状态
+        function updateViewState() {
+            const monthlyViewBtn = document.getElementById('monthlyView');
+            const dailyViewBtn = document.getElementById('dailyView');
+            const backBtn = document.getElementById('backToMonth');
+            const monthIndicator = document.getElementById('monthIndicator');
+            
+            if (currentView === 'monthly') {
+                monthlyViewBtn.classList.add('active');
+                dailyViewBtn.classList.remove('active');
+                backBtn.style.display = 'none';
+                monthIndicator.style.display = 'none';
+                monthIndicator.textContent = '';
+            } else {
+                monthlyViewBtn.classList.remove('active');
+                dailyViewBtn.classList.add('active');
+                backBtn.style.display = 'block';
+                monthIndicator.style.display = 'block';
+                monthIndicator.textContent = `当前查看：${currentMonth}`;
+            }
+        }
+
+        // 更新统计信息
+        function updateStatistics(data) {
+            const usersData = data.datasets[0].data;
+            const convData = data.datasets[1].data;
+            
+            const totalUsers = usersData.reduce((a, b) => a + b, 0);
+            const totalConversations = convData.reduce((a, b) => a + b, 0);
+            const avgDailyUsers = Math.round(totalUsers / usersData.length);
+            const avgDailyConversations = Math.round(totalConversations / convData.length);
+            
+            document.getElementById('totalUsers').textContent = totalUsers.toLocaleString();
+            document.getElementById('totalConversations').textContent = totalConversations.toLocaleString();
+            document.getElementById('avgDailyUsers').textContent = avgDailyUsers.toLocaleString();
+            document.getElementById('avgDailyConversations').textContent = avgDailyConversations.toLocaleString();
+        }
+
+        // 显示/隐藏加载动画
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'flex' : 'none';
+        }
+
+        // 事件监听
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart();
+            
+            // 视图切换按钮
+            document.getElementById('monthlyView').addEventListener('click', function() {
+                if (currentView === 'daily') {
+                    switchToMonthlyView();
+                }
+            });
+            
+            document.getElementById('dailyView').addEventListener('click', function() {
+                if (currentView === 'monthly' && currentMonth) {
+                    switchToDailyView(currentMonth);
+                }
+            });
+            
+            // 返回按钮
+            document.getElementById('backToMonth').addEventListener('click', switchToMonthlyView);
+            
+            // 鼠标离开图表时隐藏tooltip
+            document.getElementById('growthChart').addEventListener('mouseleave', function() {
+                tooltip.style.opacity = '0';
+            });
+            
+            // 窗口大小变化时重新计算tooltip位置
+            window.addEventListener('resize', function() {
+                tooltip.style.opacity = '0';
+            });
+        });
+    </script>
+</body>
+</html>
